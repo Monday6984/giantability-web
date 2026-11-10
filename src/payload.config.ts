@@ -26,8 +26,25 @@ const dirname = path.dirname(filename)
 const r2Configured = Boolean(process.env.R2_BUCKET && process.env.R2_ACCESS_KEY_ID)
 const r2PublicUrl = (process.env.R2_PUBLIC_URL ?? '').replace(/\/$/, '')
 
+// Every address the site is reached on. The admin trusts a logged-in save or upload only when it
+// comes from one of these, so it works on the main domain with or without www and on the Vercel address.
+// Extra ones can be added in ADMIN_ORIGINS (comma-separated).
+const siteOrigins = [
+  process.env.NEXT_PUBLIC_SITE_URL,
+  'https://www.giantability.com',
+  'https://giantability.com',
+  'https://giantability-web.vercel.app',
+  ...(process.env.ADMIN_ORIGINS ?? '').split(','),
+]
+  .map((u) => (u ?? '').trim().replace(/\/+$/, ''))
+  .filter((u, i, all) => u && all.indexOf(u) === i)
+
 export default buildConfig({
-  serverURL: process.env.NEXT_PUBLIC_SITE_URL || '',
+  // Left empty so the admin talks to whichever address it was opened on (not one fixed domain).
+  // Links in emails, the sitemap and sharing use NEXT_PUBLIC_SITE_URL directly.
+  serverURL: '',
+  csrf: siteOrigins,
+  cors: siteOrigins,
   admin: {
     user: Users.slug,
     meta: { titleSuffix: ' · Giantability admin' },
