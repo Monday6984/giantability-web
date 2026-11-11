@@ -5,6 +5,7 @@ import { useActionState, useState } from 'react'
 import { submitEnquiry, type FormState } from '@/app/(frontend)/actions'
 import { telHref } from '@/lib/text'
 
+import { HumanCheck } from './HumanCheck'
 import { PhoneIcon } from './Icons'
 
 type Kind = 'partnership' | 'collaboration' | 'advertising'
@@ -33,6 +34,7 @@ export function PartnerSection({
   const cards = ORDER.map((k) => ways.find((w) => w.type === k)).filter((w): w is Way => Boolean(w))
   const [kind, setKind] = useState<Kind>(cards[0]?.type ?? 'partnership')
   const [state, action, pending] = useActionState<FormState, FormData>(submitEnquiry, null)
+  const [ready, setReady] = useState(false)
 
   const talkAbout = (k: Kind) => {
     setKind(k)
@@ -144,13 +146,13 @@ export function PartnerSection({
                 What would you like to discuss?
                 <textarea name="message" rows={5} required />
               </label>
-              <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ display: 'none' }} />
+              <HumanCheck onReady={setReady} />
               {state && !state.ok && (
                 <p role="alert" className="form-msg error">
                   {state.message}
                 </p>
               )}
-              <button type="submit" className="btn lg" style={{ alignSelf: 'flex-start' }} disabled={pending}>
+              <button type="submit" className="btn lg" style={{ alignSelf: 'flex-start' }} disabled={pending || !ready}>
                 {pending ? 'Sending…' : 'Request a discussion'}
               </button>
             </form>

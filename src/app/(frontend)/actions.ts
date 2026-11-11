@@ -2,6 +2,7 @@
 
 import { headers } from 'next/headers'
 
+import { checkHuman, domainAcceptsMail } from '@/lib/antispam'
 import { payload } from '@/lib/data'
 
 export type FormState = { ok: boolean; message: string } | null
@@ -9,11 +10,12 @@ export type FormState = { ok: boolean; message: string } | null
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
 const str = (f: FormData, k: string, max = 2000) => String(f.get(k) ?? '').trim().slice(0, max)
 
-// A very small in-memory limit per visitor, enough to slow down form spam on a free plan.
+const clientIp = async () => (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() || null
+
+// A small per-visitor limit (per server instance; the bot checks in src/lib/antispam.ts do the real work).
 const recent = new Map<string, number[]>()
 async function tooMany(key: string, limit = 5, windowMs = 10 * 60_000) {
-  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
-  const k = `${key}:${ip}`
+  const k = `${key}:${(await clientIp()) ?? 'unknown'}`
   const now = Date.now()
   const hits = (recent.get(k) ?? []).filter((t) => now - t < windowMs)
   hits.push(now)
@@ -21,11 +23,18 @@ async function tooMany(key: string, limit = 5, windowMs = 10 * 60_000) {
   return hits.length > limit
 }
 
+const SUBSCRIBED = "You're on the list. Look out for our weekly round-up."
+
 export async function subscribe(_prev: FormState, form: FormData): Promise<FormState> {
-  if (str(form, 'website')) return { ok: true, message: "You're on the list." } // honeypot
+  const human = await checkHuman(form, await clientIp())
+  // Bots get the normal success message, so they don't learn to work around the checks.
+  if (!human.ok) return human.bot ? { ok: true, message: SUBSCRIBED } : { ok: false, message: human.message }
   const email = str(form, 'email', 200).toLowerCase()
   if (!isEmail(email)) return { ok: false, message: 'Please enter a valid email address.' }
   if (await tooMany('subscribe')) return { ok: false, message: 'Too many attempts. Please try again later.' }
+  if (!(await domainAcceptsMail(email))) {
+    return { ok: false, message: "That email address can't receive mail. Please check it and try again." }
+  }
 
   const p = await payload()
   const existing = await p.find({ collection: 'subscribers', where: { email: { equals: email } }, limit: 1, depth: 0 })
@@ -36,14 +45,15 @@ export async function subscribe(_prev: FormState, form: FormData): Promise<FormS
   } else {
     await p.create({ collection: 'subscribers', data: { email, active: true, source: str(form, 'source', 100) || 'website' } })
   }
-  return { ok: true, message: "You're on the list. Look out for our weekly round-up." }
+  return { ok: true, message: SUBSCRIBED }
 }
 
 const TYPES = ['partnership', 'collaboration', 'advertising'] as const
 
 export async function submitEnquiry(_prev: FormState, form: FormData): Promise<FormState> {
-  if (str(form, 'website')) return { ok: true, message: 'Thanks — we have it.' } // honeypot
   const type = str(form, 'type') as (typeof TYPES)[number]
+  const human = await checkHuman(form, await clientIp())
+  if (!human.ok) return human.bot ? { ok: true, message: TYPES.includes(type) ? type : 'partnership' } : { ok: false, message: human.message }
   const name = str(form, 'name', 200)
   const email = str(form, 'email', 200)
   const message = str(form, 'message', 5000)
@@ -51,6 +61,9 @@ export async function submitEnquiry(_prev: FormState, form: FormData): Promise<F
   if (!name || !message) return { ok: false, message: 'Please add your name and a short message.' }
   if (!isEmail(email)) return { ok: false, message: 'Please enter a valid email address.' }
   if (await tooMany('enquiry', 3)) return { ok: false, message: 'Too many messages. Please email us instead.' }
+  if (!(await domainAcceptsMail(email))) {
+    return { ok: false, message: "That email address can't receive mail. Please check it and try again." }
+  }
 
   const p = await payload()
   await p.create({

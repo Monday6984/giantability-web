@@ -1770,3 +1770,11 @@ a:hover {
     height: 60px;
   }
 }
+
+/* Cloudflare's human check: takes no room unless it needs to show a checkbox. */
+.human-check:empty {
+  display: none;
+}
+.inline-form .human-check {
+  flex-basis: 100%;
+}

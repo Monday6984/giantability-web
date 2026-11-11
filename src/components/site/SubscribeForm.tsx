@@ -1,12 +1,15 @@
 'use client'
 
-import { useActionState, useId } from 'react'
+import { useActionState, useId, useState } from 'react'
 
 import { subscribe, type FormState } from '@/app/(frontend)/actions'
+
+import { HumanCheck } from './HumanCheck'
 
 export function SubscribeForm({ source = 'homepage', compact = false }: { source?: string; compact?: boolean }) {
   const [state, action, pending] = useActionState<FormState, FormData>(subscribe, null)
   const id = useId()
+  const [ready, setReady] = useState(false)
 
   if (state?.ok) {
     return (
@@ -23,8 +26,8 @@ export function SubscribeForm({ source = 'homepage', compact = false }: { source
       </label>
       <input id={id} name="email" type="email" required placeholder="you@example.com" autoComplete="email" />
       <input type="hidden" name="source" value={source} />
-      <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ display: 'none' }} />
-      <button className={compact ? 'btn' : 'btn lg'} type="submit" disabled={pending}>
+      <HumanCheck onReady={setReady} />
+      <button className={compact ? 'btn' : 'btn lg'} type="submit" disabled={pending || !ready}>
         {pending ? 'Subscribing…' : 'Subscribe'}
       </button>
       {state && !state.ok && (

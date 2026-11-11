@@ -22,6 +22,8 @@ Built with **Next.js** and **Payload CMS** (the admin lives inside the same app 
 
 **Old view counts:** posts and issues have a "views on the old website" number that is added to the site's own count. Admin → Import from WordPress → **Old view counts** fills it from the old site's Jetpack Stats (with a WordPress.com API key from apikey.wordpress.com, or a CSV export); imported posts match on their WordPress ID, issues on old address/title, and anything can be matched by hand. Saving an issue's match also sets its old flip-book address, which then redirects. Counts below Site settings → View counts → **Hide view counts below** (default 50) aren't shown publicly.
 
+**Form spam:** the signup and Partner enquiry forms reject bots with a hidden trap field, a check that the page's script ran and the form wasn't sent within ~2.5 seconds, and (when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` are set) Cloudflare Turnstile. Email addresses must belong to a domain that accepts mail. Bots are shown the normal success message but nothing is saved (`src/lib/antispam.ts`).
+
 **View tracking** is counted by the site itself (`/api/views` → the `daily_views` table): every page view, every post view, and a magazine read once a visitor turns past the cover. Bots are ignored and repeat views from the same visitor within 30 minutes count once. The admin Overview shows the 14-day chart, views by page and top posts.
 
 **Scheduling:** publish a post or issue with a future date and it stays hidden until that date.
