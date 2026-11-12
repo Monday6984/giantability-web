@@ -73,6 +73,7 @@ export interface Config {
     authors: Author;
     media: Media;
     enquiries: Enquiry;
+    newsletters: Newsletter;
     subscribers: Subscriber;
     users: User;
     'daily-views': DailyView;
@@ -89,6 +90,7 @@ export interface Config {
     authors: AuthorsSelect<false> | AuthorsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     enquiries: EnquiriesSelect<false> | EnquiriesSelect<true>;
+    newsletters: NewslettersSelect<false> | NewslettersSelect<true>;
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'daily-views': DailyViewsSelect<false> | DailyViewsSelect<true>;
@@ -104,10 +106,12 @@ export interface Config {
   globals: {
     'site-settings': SiteSetting;
     'tv-cache': TvCache;
+    'mail-quota': MailQuota;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     'tv-cache': TvCacheSelect<false> | TvCacheSelect<true>;
+    'mail-quota': MailQuotaSelect<false> | MailQuotaSelect<true>;
   };
   locale: null;
   widgets: {
@@ -370,6 +374,94 @@ export interface Enquiry {
   createdAt: string;
 }
 /**
+ * One-off emails to everyone on the mailing list. Build it from blocks, preview it, send yourself a test, then send. Newsletters go out within the free daily allowance (about 90 emails a day); bigger lists receive them over a few days.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "newsletters".
+ */
+export interface Newsletter {
+  id: number;
+  subject: string;
+  /**
+   * Optional. The short line many inboxes show next to the subject.
+   */
+  preheader?: string | null;
+  content: (
+    | {
+        text: {
+          root: {
+            type: string;
+            children: {
+              type: any;
+              version: number;
+              [k: string]: unknown;
+            }[];
+            direction: ('ltr' | 'rtl') | null;
+            format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+            indent: number;
+            version: number;
+          };
+          [k: string]: unknown;
+        };
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'text';
+      }
+    | {
+        image: number | Media;
+        caption?: string | null;
+        /**
+         * Optional: where a click on the image goes, e.g. /magazine or https://…
+         */
+        link?: string | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'image';
+      }
+    | {
+        /**
+         * e.g. Read the full story
+         */
+        label: string;
+        /**
+         * e.g. /blog/my-post or https://…
+         */
+        link: string;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'button';
+      }
+    | {
+        heading?: string | null;
+        /**
+         * Choose posts, or leave empty to show the newest ones when the newsletter is sent.
+         */
+        posts?: (number | Post)[] | null;
+        count?: number | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'posts';
+      }
+    | {
+        note?: string | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'divider';
+      }
+  )[];
+  status?: ('draft' | 'sending' | 'sent') | null;
+  /**
+   * Subscribers when sending started.
+   */
+  recipients?: number | null;
+  sentCount?: number | null;
+  startedAt?: string | null;
+  finishedAt?: string | null;
+  sentBy?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * People on the mailing list. They get a weekly round-up of new posts and a note when a magazine issue comes out. Untick "Active" to stop emailing someone.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -384,6 +476,10 @@ export interface Subscriber {
    */
   source?: string | null;
   lastDigestAt?: string | null;
+  /**
+   * The latest newsletter this person has been sent.
+   */
+  lastNewsletter?: (number | null) | Newsletter;
   /**
    * The latest issue this person has been emailed about.
    */
@@ -490,6 +586,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'enquiries';
         value: number | Enquiry;
+      } | null)
+    | ({
+        relationTo: 'newsletters';
+        value: number | Newsletter;
       } | null)
     | ({
         relationTo: 'subscribers';
@@ -693,6 +793,66 @@ export interface EnquiriesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "newsletters_select".
+ */
+export interface NewslettersSelect<T extends boolean = true> {
+  subject?: T;
+  preheader?: T;
+  content?:
+    | T
+    | {
+        text?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+              blockName?: T;
+            };
+        image?:
+          | T
+          | {
+              image?: T;
+              caption?: T;
+              link?: T;
+              id?: T;
+              blockName?: T;
+            };
+        button?:
+          | T
+          | {
+              label?: T;
+              link?: T;
+              id?: T;
+              blockName?: T;
+            };
+        posts?:
+          | T
+          | {
+              heading?: T;
+              posts?: T;
+              count?: T;
+              id?: T;
+              blockName?: T;
+            };
+        divider?:
+          | T
+          | {
+              note?: T;
+              id?: T;
+              blockName?: T;
+            };
+      };
+  status?: T;
+  recipients?: T;
+  sentCount?: T;
+  startedAt?: T;
+  finishedAt?: T;
+  sentBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "subscribers_select".
  */
 export interface SubscribersSelect<T extends boolean = true> {
@@ -700,6 +860,7 @@ export interface SubscribersSelect<T extends boolean = true> {
   active?: T;
   source?: T;
   lastDigestAt?: T;
+  lastNewsletter?: T;
   lastNotifiedIssue?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -923,6 +1084,24 @@ export interface TvCache {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "mail-quota".
+ */
+export interface MailQuota {
+  id: number;
+  log?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
@@ -992,6 +1171,16 @@ export interface TvCacheSelect<T extends boolean = true> {
   channelId?: T;
   videos?: T;
   savedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "mail-quota_select".
+ */
+export interface MailQuotaSelect<T extends boolean = true> {
+  log?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

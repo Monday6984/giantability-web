@@ -12,6 +12,8 @@ import type { Payload } from 'payload'
 import type { Media, Post, Subscriber } from '@/payload-types'
 
 import { emailEnabled, escape, issueEmail, layout, sendBatch, siteUrl, type Email } from './email'
+import { recordSent, remainingToday } from './mail-quota'
+import { sendNewsletters } from './newsletter'
 import { unsubscribeUrl } from './unsubscribe'
 
 const WEEK = 7 * 864e5
@@ -25,9 +27,9 @@ const coverUrl = (cover: Post['cover']) => {
   return url.startsWith('http') ? url : `${siteUrl()}${url}`
 }
 
-/** The weekly round-up email for one subscriber. */
-export function digestEmail(to: string, posts: Post[], unsubscribe: string): Email {
-  const items = posts
+/** Posts as email cards (image, title, excerpt, link): used by the weekly round-up and newsletters. */
+export function postCardsHtml(posts: Post[]) {
+  return posts
     .map((p) => {
       const img = coverUrl(p.cover)
       const link = `${siteUrl()}/blog/${p.slug}`
@@ -39,6 +41,11 @@ ${img ? `<a href="${link}"><img src="${img}" alt="" width="496" style="display:b
 </td></tr>`
     })
     .join('')
+}
+
+/** The weekly round-up email for one subscriber. */
+export function digestEmail(to: string, posts: Post[], unsubscribe: string): Email {
+  const items = postCardsHtml(posts)
   const lead = posts[0]?.title ?? 'New on Giantability'
   return {
     to,
@@ -81,6 +88,7 @@ const postsFor = (sub: Subscriber, pool: Post[]) => {
 type RunResult = {
   emailEnabled: boolean
   issue?: { title: string; sent: number; remaining: number; done: boolean }
+  newsletters?: { sent: number }
   digest: { sent: number; waiting: number }
   note?: string
 }
@@ -91,7 +99,8 @@ export async function runDailyEmails(payload: Payload, limit: number): Promise<R
   if (!emailEnabled()) {
     return { emailEnabled: false, digest: { sent: 0, waiting: 0 }, note: 'Email not connected yet (RESEND_API_KEY). Nothing sent.' }
   }
-  let budget = limit
+  // Whatever is left of the last 24 hours' allowance (newsletters sent from the admin count too).
+  let budget = Math.min(limit, await remainingToday(payload))
   const result: RunResult = { emailEnabled: true, digest: { sent: 0, waiting: 0 } }
 
   // 1. New magazine issue announcements come first.
@@ -134,6 +143,7 @@ export async function runDailyEmails(payload: Payload, limit: number): Promise<R
         where: { id: { in: batch.docs.map((s) => s.id) } },
         data: { lastNotifiedIssue: issue.id },
       })
+      await recordSent(payload, batch.docs.length)
       budget -= batch.docs.length
     }
     const done = batch.totalDocs <= batch.docs.length
@@ -141,7 +151,14 @@ export async function runDailyEmails(payload: Payload, limit: number): Promise<R
     result.issue = { title: issue.title, sent: batch.docs.length, remaining: batch.totalDocs - batch.docs.length, done }
   }
 
-  // 2. Weekly round-ups with whatever allowance is left.
+  // 2. Newsletters that are still going out (written in the admin).
+  if (budget > 0) {
+    const nl = await sendNewsletters(payload, budget)
+    result.newsletters = { sent: nl.sent }
+    budget -= nl.sent
+  }
+
+  // 3. Weekly round-ups with whatever allowance is left.
   const settings = await payload.findGlobal({ slug: 'site-settings', depth: 0 })
   if (settings.weeklyDigest === false || budget <= 0) return result
   const pool = await recentPosts(payload)
@@ -168,6 +185,7 @@ export async function runDailyEmails(payload: Payload, limit: number): Promise<R
       where: { id: { in: now.map(({ s }) => s.id) } },
       data: { lastDigestAt: new Date().toISOString() },
     })
+    await recordSent(payload, now.length)
   }
   result.digest = { sent: now.length, waiting: Math.max(0, ready.length - now.length) }
   return result

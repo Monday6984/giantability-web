@@ -19,7 +19,8 @@ async function resend(path: string, body: unknown) {
     console.info(`[email] RESEND_API_KEY not set — skipped ${path}`)
     return false
   }
-  const res = await fetch(`https://api.resend.com${path}`, {
+  // RESEND_API_URL is only for local testing (a stand-in that records emails); the site uses Resend.
+  const res = await fetch(`${process.env.RESEND_API_URL || 'https://api.resend.com'}${path}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

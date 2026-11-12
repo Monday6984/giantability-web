@@ -7,6 +7,7 @@ import * as migration_20261022_081059_contact_details from './20261022_081059_co
 import * as migration_20261023_230644_simple_partner_page from './20261023_230644_simple_partner_page';
 import * as migration_20261025_160403_giantability_tv from './20261025_160403_giantability_tv';
 import * as migration_20261025_163430_old_view_counts from './20261025_163430_old_view_counts';
+import * as migration_20261112_074558_newsletters from './20261112_074558_newsletters';
 
 export const migrations = [
   {
@@ -52,6 +53,11 @@ export const migrations = [
   {
     up: migration_20261025_163430_old_view_counts.up,
     down: migration_20261025_163430_old_view_counts.down,
-    name: '20261025_163430_old_view_counts'
+    name: '20261025_163430_old_view_counts',
+  },
+  {
+    up: migration_20261112_074558_newsletters.up,
+    down: migration_20261112_074558_newsletters.down,
+    name: '20261112_074558_newsletters'
   },
 ];

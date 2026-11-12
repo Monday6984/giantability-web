@@ -13,10 +13,12 @@ import { Enquiries } from './collections/Enquiries'
 import { Issues } from './collections/Issues'
 import { Media } from './collections/Media'
 import { Posts } from './collections/Posts'
+import { Newsletters } from './collections/Newsletters'
 import { Subscribers } from './collections/Subscribers'
 import { Users } from './collections/Users'
 import { SiteSettings } from './globals/SiteSettings'
 import { TvCache } from './globals/TvCache'
+import { MailQuota } from './globals/MailQuota'
 import { loadDefaults } from './lib/defaults'
 import { migrations } from './migrations'
 
@@ -62,8 +64,8 @@ export default buildConfig({
       },
     },
   },
-  collections: [Posts, Issues, Categories, Authors, Media, Enquiries, Subscribers, Users, DailyViews],
-  globals: [SiteSettings, TvCache],
+  collections: [Posts, Issues, Categories, Authors, Media, Enquiries, Newsletters, Subscribers, Users, DailyViews],
+  globals: [SiteSettings, TvCache, MailQuota],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },

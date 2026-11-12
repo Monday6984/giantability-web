@@ -28,6 +28,12 @@ export const Subscribers: CollectionConfig = {
       admin: { readOnly: true, date: { pickerAppearance: 'dayAndTime' } },
     },
     {
+      name: 'lastNewsletter',
+      type: 'relationship',
+      relationTo: 'newsletters',
+      admin: { readOnly: true, description: 'The latest newsletter this person has been sent.' },
+    },
+    {
       name: 'lastNotifiedIssue',
       type: 'relationship',
       relationTo: 'issues',
