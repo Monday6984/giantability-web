@@ -1,17 +1,13 @@
 import Link from 'next/link'
 
-import { getCategories, getMostRead, getPosts } from '@/lib/data'
+import { getBlogListing } from '@/lib/data'
 import type { Category } from '@/payload-types'
 
 import { PostRow } from './PostCard'
 
 /** The blog index, optionally narrowed to one category; shared by /blog and /blog/category/[slug]. */
 export async function BlogList({ category, page, q }: { category?: Category; page: number; q?: string }) {
-  const [categories, posts, mostRead] = await Promise.all([
-    getCategories(),
-    getPosts({ category, page, q, limit: 10 }),
-    getMostRead(5),
-  ])
+  const { categories, posts, mostRead } = await getBlogListing(category?.id ?? null, page, q ?? '')
   const base = category ? `/blog/category/${category.slug}` : '/blog'
   const pageHref = (n: number) => {
     const params = new URLSearchParams()

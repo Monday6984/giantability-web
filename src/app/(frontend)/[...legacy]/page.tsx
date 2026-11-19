@@ -6,7 +6,12 @@ import { payload } from '@/lib/data'
  * Any address the new site doesn't have lands here. Old WordPress links are sent to their new
  * home with a permanent redirect (keeps shared links and search rankings); everything else is a 404.
  */
-export const dynamic = 'force-dynamic'
+// Each old address is looked up once, then the answer (redirect or not found) is remembered for a
+// day, so bots requesting the same addresses over and over don't keep the database awake.
+export const revalidate = 86400
+export async function generateStaticParams() {
+  return []
+}
 
 type Props = { params: Promise<{ legacy: string[] }> }
 

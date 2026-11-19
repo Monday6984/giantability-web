@@ -4,7 +4,8 @@ import { notFound } from 'next/navigation'
 import { MagazineView } from '@/components/site/MagazineView'
 import { getIssueBySlug, mediaUrl } from '@/lib/data'
 
-export const revalidate = 300
+// Refreshed hourly; publishing or editing in the admin refreshes at once.
+export const revalidate = 3600
 
 export async function generateStaticParams() {
   return []

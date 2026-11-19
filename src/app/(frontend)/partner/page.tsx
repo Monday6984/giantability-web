@@ -3,7 +3,8 @@ import type { Metadata } from 'next'
 import { PartnerSection } from '@/components/site/PartnerSection'
 import { getSettings, mediaUrl } from '@/lib/data'
 
-export const revalidate = 300
+// Refreshed hourly; publishing or editing in the admin refreshes at once.
+export const revalidate = 3600
 
 export const metadata: Metadata = {
   title: 'Partner with us',

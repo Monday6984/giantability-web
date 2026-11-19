@@ -7,7 +7,8 @@ import { TvStrip } from '@/components/site/TvStrip'
 import { formatDate, getIssues, getPosts, getSettings, mediaUrl, withViews, type PostWithViews } from '@/lib/data'
 
 // Cached and refreshed every 5 minutes, or straight away when an editor publishes.
-export const revalidate = 300
+// Refreshed hourly; publishing or editing in the admin refreshes at once.
+export const revalidate = 3600
 
 export default async function HomePage() {
   const [settings, latest, issues] = await Promise.all([getSettings(), getPosts({ limit: 7 }), getIssues()])

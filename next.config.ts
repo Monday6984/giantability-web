@@ -7,6 +7,18 @@ const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 
 const nextConfig: NextConfig = {
+  // Old WordPress listing addresses, answered by Vercel's routing (no function run, no database).
+  async redirects() {
+    return [
+      { source: '/giantability-news/:path*', destination: '/blog', permanent: true },
+      { source: '/news/:path*', destination: '/blog', permanent: true },
+      { source: '/author/:path*', destination: '/blog', permanent: true },
+      { source: '/page/:path*', destination: '/blog', permanent: true },
+      { source: '/feed', destination: '/rss.xml', permanent: true },
+      { source: '/:path*/feed', destination: '/rss.xml', permanent: true },
+      { source: '/wp-admin', destination: '/admin', permanent: true },
+    ]
+  },
   images: {
     localPatterns: [
       {

@@ -11,7 +11,8 @@ import { SubscribeForm } from '@/components/site/SubscribeForm'
 import { TrackPost } from '@/components/site/TrackView'
 import { formatCount, getPostBySlug, getRelatedPosts, mediaUrl, withViews } from '@/lib/data'
 
-export const revalidate = 300
+// Refreshed hourly; publishing or editing in the admin refreshes at once.
+export const revalidate = 3600
 
 // Posts are rendered on their first visit, then cached; nothing is built ahead of time.
 export async function generateStaticParams() {

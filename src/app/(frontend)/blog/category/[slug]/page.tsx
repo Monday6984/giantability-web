@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { BlogList } from '@/components/site/BlogList'
-import { getCategoryBySlug } from '@/lib/data'
+import { getCategoryBySlugCached as getCategoryBySlug } from '@/lib/data'
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ page?: string; q?: string }> }
 

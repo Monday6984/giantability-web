@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache'
 import config from '@payload-config'
 import { getPayload, type Where } from 'payload'
 import { cache } from 'react'
@@ -34,7 +35,7 @@ export async function withViews(posts: Post[]): Promise<PostWithViews[]> {
   return Promise.all(posts.map(async (x) => ({ ...x, viewCount: await publicCount(totals.get(String(x.id)) ?? 0, x.earlierViews) })))
 }
 
-export async function getPosts(opts: { page?: number; limit?: number; category?: Category; q?: string } = {}) {
+export async function getPosts(opts: { page?: number; limit?: number; category?: Pick<Category, 'id'>; q?: string } = {}) {
   const p = await payload()
   const and: Where[] = [livePosts()]
   if (opts.category) and.push({ category: { equals: opts.category.id } })
@@ -112,6 +113,28 @@ export async function getCategories() {
   const res = await p.find({ collection: 'categories', sort: 'name', limit: 50, depth: 0 })
   return res.docs
 }
+
+/**
+ * The blog list (posts, categories, most read) for one page / search / category. Cached for an hour
+ * and cleared when posts change (tag "blog"), so busy blog pages don't query the database each visit.
+ */
+export const getBlogListing = unstable_cache(
+  async (categoryId: number | null, page: number, q: string) => {
+    const [categories, posts, mostRead] = await Promise.all([
+      getCategories(),
+      getPosts({ category: categoryId ? { id: categoryId } : undefined, page, q: q || undefined, limit: 10 }),
+      getMostRead(5),
+    ])
+    return { categories, posts, mostRead }
+  },
+  ['blog-listing'],
+  { tags: ['blog'], revalidate: 3600 },
+)
+
+export const getCategoryBySlugCached = unstable_cache((slug: string) => getCategoryBySlug(slug), ['category-by-slug'], {
+  tags: ['blog'],
+  revalidate: 3600,
+})
 
 export async function getCategoryBySlug(slug: string) {
   const p = await payload()
