@@ -4,7 +4,11 @@ import { formatCount, formatDate, mediaUrl, type PostWithViews } from '@/lib/dat
 
 import { EyeIcon } from './Icons'
 
-const catName = (post: PostWithViews) => (typeof post.category === 'object' ? post.category?.name : '')
+const catName = (post: PostWithViews) =>
+  (post.categories ?? [])
+    .map((c) => (typeof c === 'object' ? c?.name : ''))
+    .filter(Boolean)
+    .join(', ')
 
 export function PostMeta({ post }: { post: PostWithViews }) {
   return (

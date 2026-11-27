@@ -181,7 +181,7 @@ export interface Post {
    * A future date schedules the post. It stays hidden until then.
    */
   publishedAt: string;
-  category: number | Category;
+  categories: (number | Category)[];
   author?: (number | null) | Author;
   tags?: string[] | null;
   /**
@@ -656,7 +656,7 @@ export interface PostsSelect<T extends boolean = true> {
   body?: T;
   slug?: T;
   publishedAt?: T;
-  category?: T;
+  categories?: T;
   author?: T;
   tags?: T;
   readingTime?: T;

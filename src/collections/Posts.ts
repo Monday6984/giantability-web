@@ -11,7 +11,7 @@ export const Posts: CollectionConfig = {
   admin: {
     useAsTitle: 'title',
     group: 'Content',
-    defaultColumns: ['title', 'category', 'publishedAt', '_status', 'views'],
+    defaultColumns: ['title', 'categories', 'publishedAt', '_status', 'views'],
     description:
       'Weekly posts. Publish with a future "Publish on" date to schedule a post: it appears on the site on that date.',
     listSearchableFields: ['title', 'excerpt'],
@@ -55,7 +55,14 @@ export const Posts: CollectionConfig = {
         description: 'A future date schedules the post. It stays hidden until then.',
       },
     },
-    { name: 'category', type: 'relationship', relationTo: 'categories', required: true, admin: { position: 'sidebar' } },
+    {
+      name: 'categories',
+      type: 'relationship',
+      relationTo: 'categories',
+      hasMany: true,
+      required: true,
+      admin: { position: 'sidebar' },
+    },
     { name: 'author', type: 'relationship', relationTo: 'authors', admin: { position: 'sidebar' } },
     { name: 'tags', type: 'text', hasMany: true, admin: { position: 'sidebar' } },
     {

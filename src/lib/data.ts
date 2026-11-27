@@ -38,7 +38,7 @@ export async function withViews(posts: Post[]): Promise<PostWithViews[]> {
 export async function getPosts(opts: { page?: number; limit?: number; category?: Pick<Category, 'id'>; q?: string } = {}) {
   const p = await payload()
   const and: Where[] = [livePosts()]
-  if (opts.category) and.push({ category: { equals: opts.category.id } })
+  if (opts.category) and.push({ categories: { equals: opts.category.id } })
   if (opts.q) and.push({ or: [{ title: { like: opts.q } }, { excerpt: { like: opts.q } }] })
   const res = await p.find({
     collection: 'posts',
@@ -68,15 +68,18 @@ export async function getPostBySlug(slug: string) {
 
 export async function getRelatedPosts(post: Post, limit = 3) {
   const p = await payload()
-  const categoryId = typeof post.category === 'object' ? post.category?.id : post.category
-  const res = await p.find({
-    collection: 'posts',
-    where: { and: [livePosts(), { id: { not_equals: post.id } }, { category: { equals: categoryId } }] },
-    sort: '-publishedAt',
-    limit,
-    depth: 1,
-    overrideAccess: false,
-  })
+  const categoryIds = (post.categories ?? []).map((c) => (typeof c === 'object' ? c?.id : c)).filter(Boolean)
+  const byCategory = categoryIds.length
+    ? await p.find({
+        collection: 'posts',
+        where: { and: [livePosts(), { id: { not_equals: post.id } }, { categories: { in: categoryIds } }] },
+        sort: '-publishedAt',
+        limit,
+        depth: 1,
+        overrideAccess: false,
+      })
+    : null
+  const res = { docs: byCategory?.docs ?? [] }
   if (res.docs.length >= limit) return res.docs
   const more = await p.find({
     collection: 'posts',

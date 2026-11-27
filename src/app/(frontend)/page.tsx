@@ -33,7 +33,11 @@ export default async function HomePage() {
               <span className="tag-dark">This week</span>
               <span>
                 {formatDate(featured.publishedAt, { weekday: 'short' })}
-                {typeof featured.category === 'object' && featured.category ? ` · ${featured.category.name}` : ''}
+                {(featured.categories ?? [])
+                  .map((c) => (typeof c === 'object' ? c?.name : ''))
+                  .filter(Boolean)
+                  .map((name) => ` · ${name}`)
+                  .join('')}
               </span>
             </div>
             <h1 id="hero-h" className="display h-xl">

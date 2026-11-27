@@ -280,8 +280,8 @@ export async function importWordPressPost(payload: Payload, post: WpPost): Promi
   tidyUploads(body.root as unknown as LexNode)
   liftUploads(body.root as unknown as LexNode)
 
-  const [categoryId, authorId, slug] = await Promise.all([
-    findOrCreateCategory(payload, post.categories[0]),
+  const [categoryIds, authorId, slug] = await Promise.all([
+    Promise.all((post.categories.length ? post.categories : [undefined]).map((c) => findOrCreateCategory(payload, c))),
     findOrCreateAuthor(payload, post.author),
     freeSlug(payload, post.slug || title),
   ])
@@ -304,7 +304,7 @@ export async function importWordPressPost(payload: Payload, post: WpPost): Promi
       body: body as never,
       slug,
       publishedAt: post.date,
-      category: categoryId,
+      categories: [...new Set(categoryIds)],
       author: authorId,
       tags: post.tags.map(text).filter(Boolean).slice(0, 20),
       legacyPath,

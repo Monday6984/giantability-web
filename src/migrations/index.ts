@@ -58,6 +58,6 @@ export const migrations = [
   {
     up: migration_20261112_074558_newsletters.up,
     down: migration_20261112_074558_newsletters.down,
-    name: '20261112_074558_newsletters'
+    name: '20261112_074558_newsletters',
   },
 ];
