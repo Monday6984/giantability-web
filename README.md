@@ -99,7 +99,7 @@ pnpm payload migrate:create <short-name>   # commit the new file in src/migratio
 
 Always generate with the R2 variables set: the storage adapter adds a column to `media`, and a migration made without it would leave production out of step.
 
-Production applies new migrations automatically on the next start.
+The build step runs `payload migrate` before `next build`, so production's schema is brought up to date before any build-time page generation queries the database (some routes, like `/rss.xml`, query it while the site is being built). Don't rely on `prodMigrations` alone to catch this at runtime — by the time the server starts, a page that queries a changed table at build time may already have failed to prerender.
 
 ## Staying inside the free limits
 
