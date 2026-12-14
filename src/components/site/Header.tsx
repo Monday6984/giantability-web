@@ -10,6 +10,7 @@ const links = [
   { href: '/magazine', label: 'Magazine' },
   { href: '/tv', label: 'Giantability TV' },
   { href: '/partner', label: 'Partner with us' },
+  { href: '/join', label: 'Write for us' },
 ]
 
 export function Header() {

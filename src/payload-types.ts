@@ -73,6 +73,7 @@ export interface Config {
     authors: Author;
     media: Media;
     enquiries: Enquiry;
+    'contributor-applications': ContributorApplication;
     newsletters: Newsletter;
     subscribers: Subscriber;
     users: User;
@@ -90,6 +91,7 @@ export interface Config {
     authors: AuthorsSelect<false> | AuthorsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     enquiries: EnquiriesSelect<false> | EnquiriesSelect<true>;
+    'contributor-applications': ContributorApplicationsSelect<false> | ContributorApplicationsSelect<true>;
     newsletters: NewslettersSelect<false> | NewslettersSelect<true>;
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
@@ -220,7 +222,6 @@ export interface Media {
   caption?: string | null;
   credit?: string | null;
   sourceUrl?: string | null;
-  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -366,6 +367,29 @@ export interface Enquiry {
   email: string;
   phone?: string | null;
   message: string;
+  /**
+   * Only staff see this.
+   */
+  notes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Sign-ups from the "Write for us" page: reporters, contributors and marketers who want to join.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contributor-applications".
+ */
+export interface ContributorApplication {
+  id: number;
+  status: 'new' | 'contacted' | 'accepted' | 'declined';
+  fullName?: string | null;
+  firstName: string;
+  lastName: string;
+  gender: 'female' | 'male' | 'other';
+  position: 'reporter' | 'contributor' | 'marketer';
+  email: string;
+  phone: string;
   /**
    * Only staff see this.
    */
@@ -588,6 +612,10 @@ export interface PayloadLockedDocument {
         value: number | Enquiry;
       } | null)
     | ({
+        relationTo: 'contributor-applications';
+        value: number | ContributorApplication;
+      } | null)
+    | ({
         relationTo: 'newsletters';
         value: number | Newsletter;
       } | null)
@@ -728,7 +756,6 @@ export interface MediaSelect<T extends boolean = true> {
   caption?: T;
   credit?: T;
   sourceUrl?: T;
-  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -787,6 +814,23 @@ export interface EnquiriesSelect<T extends boolean = true> {
   email?: T;
   phone?: T;
   message?: T;
+  notes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contributor-applications_select".
+ */
+export interface ContributorApplicationsSelect<T extends boolean = true> {
+  status?: T;
+  fullName?: T;
+  firstName?: T;
+  lastName?: T;
+  gender?: T;
+  position?: T;
+  email?: T;
+  phone?: T;
   notes?: T;
   updatedAt?: T;
   createdAt?: T;

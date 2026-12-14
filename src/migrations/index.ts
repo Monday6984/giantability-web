@@ -8,6 +8,8 @@ import * as migration_20261023_230644_simple_partner_page from './20261023_23064
 import * as migration_20261025_160403_giantability_tv from './20261025_160403_giantability_tv';
 import * as migration_20261025_163430_old_view_counts from './20261025_163430_old_view_counts';
 import * as migration_20261112_074558_newsletters from './20261112_074558_newsletters';
+import * as migration_20261127_133526_multiple_categories from './20261127_133526_multiple_categories';
+import * as migration_20261214_204239_add_contributor_applications from './20261214_204239_add_contributor_applications';
 
 export const migrations = [
   {
@@ -59,5 +61,15 @@ export const migrations = [
     up: migration_20261112_074558_newsletters.up,
     down: migration_20261112_074558_newsletters.down,
     name: '20261112_074558_newsletters',
+  },
+  {
+    up: migration_20261127_133526_multiple_categories.up,
+    down: migration_20261127_133526_multiple_categories.down,
+    name: '20261127_133526_multiple_categories',
+  },
+  {
+    up: migration_20261214_204239_add_contributor_applications.up,
+    down: migration_20261214_204239_add_contributor_applications.down,
+    name: '20261214_204239_add_contributor_applications'
   },
 ];

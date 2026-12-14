@@ -80,3 +80,33 @@ export async function submitEnquiry(_prev: FormState, form: FormData): Promise<F
   })
   return { ok: true, message: type }
 }
+
+const GENDERS = ['female', 'male', 'other'] as const
+const POSITIONS = ['reporter', 'contributor', 'marketer'] as const
+
+export async function submitContributorApplication(_prev: FormState, form: FormData): Promise<FormState> {
+  const human = await checkHuman(form, await clientIp())
+  if (!human.ok) return human.bot ? { ok: true, message: 'applied' } : { ok: false, message: human.message }
+  const firstName = str(form, 'firstName', 100)
+  const lastName = str(form, 'lastName', 100)
+  const gender = str(form, 'gender') as (typeof GENDERS)[number]
+  const position = str(form, 'position') as (typeof POSITIONS)[number]
+  const email = str(form, 'email', 200)
+  const phone = str(form, 'phone', 50)
+  if (!firstName || !lastName) return { ok: false, message: 'Please add your first and last name.' }
+  if (!GENDERS.includes(gender)) return { ok: false, message: 'Please select your gender.' }
+  if (!POSITIONS.includes(position)) return { ok: false, message: 'Please select a position.' }
+  if (!isEmail(email)) return { ok: false, message: 'Please enter a valid email address.' }
+  if (!phone) return { ok: false, message: 'Please add a phone number.' }
+  if (await tooMany('contributor-application', 3)) return { ok: false, message: 'Too many submissions. Please email us instead.' }
+  if (!(await domainAcceptsMail(email))) {
+    return { ok: false, message: "That email address can't receive mail. Please check it and try again." }
+  }
+
+  const p = await payload()
+  await p.create({
+    collection: 'contributor-applications',
+    data: { firstName, lastName, gender, position, email, phone, status: 'new' },
+  })
+  return { ok: true, message: 'applied' }
+}

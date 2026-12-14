@@ -35,6 +35,7 @@ export async function Footer() {
           <Link href="/magazine">Magazine</Link>
           <Link href="/tv">Giantability TV</Link>
           <Link href="/partner">Partner with us</Link>
+          <Link href="/join">Write for us</Link>
           <a href="/rss.xml">RSS</a>
           {(settings.social ?? []).map((s) => (
             <a key={s.id ?? s.url} href={s.url} target="_blank" rel="noreferrer">

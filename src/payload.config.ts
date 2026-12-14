@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url'
 
 import { Authors } from './collections/Authors'
 import { Categories } from './collections/Categories'
+import { ContributorApplications } from './collections/ContributorApplications'
 import { DailyViews } from './collections/DailyViews'
 import { Enquiries } from './collections/Enquiries'
 import { Issues } from './collections/Issues'
@@ -64,7 +65,7 @@ export default buildConfig({
       },
     },
   },
-  collections: [Posts, Issues, Categories, Authors, Media, Enquiries, Newsletters, Subscribers, Users, DailyViews],
+  collections: [Posts, Issues, Categories, Authors, Media, Enquiries, ContributorApplications, Newsletters, Subscribers, Users, DailyViews],
   globals: [SiteSettings, TvCache, MailQuota],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',

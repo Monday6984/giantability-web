@@ -85,6 +85,41 @@ export async function sendEnquiryAlert(doc: {
   })
 }
 
+const POSITION_LABEL: Record<string, string> = { reporter: 'Reporter', contributor: 'Contributor', marketer: 'Marketer' }
+
+export async function sendContributorApplicationAlert(doc: {
+  id: string | number
+  fullName?: string | null
+  firstName: string
+  lastName: string
+  gender: string
+  position: string
+  email: string
+  phone: string
+}) {
+  const to = process.env.ENQUIRY_NOTIFY_EMAIL
+  if (!to) return false
+  const name = doc.fullName || `${doc.firstName} ${doc.lastName}`
+  const rows = [
+    ['Position', POSITION_LABEL[doc.position] ?? doc.position],
+    ['Name', name],
+    ['Gender', doc.gender],
+    ['Email', doc.email],
+    ['Phone', doc.phone],
+  ]
+    .filter(([, v]) => v)
+    .map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#5A5F6B">${k}</td><td>${escape(String(v))}</td></tr>`)
+    .join('')
+  return sendEmail({
+    to,
+    replyTo: doc.email,
+    subject: `New ${POSITION_LABEL[doc.position] ?? doc.position} application from ${name}`,
+    html: layout(`<p style="margin:0 0 16px">Someone applied to write for Giantability from the "Write for us" page.</p>
+<table role="presentation" style="font-size:15px;margin-bottom:16px">${rows}</table>
+<a href="${siteUrl()}/admin/collections/contributor-applications/${doc.id}" style="color:#E40C48;font-weight:bold">Open in the admin</a>`),
+  })
+}
+
 export const issueEmail = (
   to: string,
   issue: { title: string; issueNumber: number; summary?: string | null; slug: string },
