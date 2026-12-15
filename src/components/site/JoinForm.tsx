@@ -83,6 +83,11 @@ export function JoinForm() {
         </label>
       </div>
 
+      <label className="field">
+        Your photo (optional)
+        <input name="photo" type="file" accept="image/*" />
+      </label>
+
       <HumanCheck onReady={setReady} />
       {state && !state.ok && (
         <p role="alert" className="form-msg error">

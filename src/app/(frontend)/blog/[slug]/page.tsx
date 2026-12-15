@@ -100,6 +100,18 @@ export default async function PostPage({ params }: Props) {
         </div>
 
         <div className="wrap read" style={{ paddingTop: 8, paddingBottom: 56, display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {author && (
+            <div className="author-card">
+              <div className="avatar" aria-hidden="true">
+                {avatar && <img src={avatar} alt="" />}
+              </div>
+              <div>
+                <h2>{author.name}</h2>
+                {author.role && <p className="role">{author.role}</p>}
+                {author.bio && <p className="bio">{author.bio}</p>}
+              </div>
+            </div>
+          )}
           {post.tags && post.tags.length > 0 && (
             <div className="tags">
               {post.tags.map((t) => (

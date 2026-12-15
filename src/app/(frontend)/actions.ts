@@ -103,10 +103,30 @@ export async function submitContributorApplication(_prev: FormState, form: FormD
     return { ok: false, message: "That email address can't receive mail. Please check it and try again." }
   }
 
+  const photo = form.get('photo')
+  if (photo instanceof File && photo.size > 0) {
+    if (!photo.type.startsWith('image/')) return { ok: false, message: 'Please upload the photo as an image file.' }
+    if (photo.size > 5 * 1024 * 1024) return { ok: false, message: 'That photo is too large. Please use one under 5MB.' }
+  }
+
   const p = await payload()
+  let photoId: number | undefined
+  if (photo instanceof File && photo.size > 0) {
+    const media = await p.create({
+      collection: 'media',
+      data: { alt: `${firstName} ${lastName}` },
+      file: {
+        data: Buffer.from(await photo.arrayBuffer()),
+        mimetype: photo.type,
+        name: photo.name || 'contributor-photo',
+        size: photo.size,
+      },
+    })
+    photoId = media.id
+  }
   await p.create({
     collection: 'contributor-applications',
-    data: { firstName, lastName, gender, position, email, phone, status: 'new' },
+    data: { firstName, lastName, gender, position, email, phone, status: 'new', photo: photoId },
   })
   return { ok: true, message: 'applied' }
 }

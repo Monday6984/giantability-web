@@ -383,6 +383,10 @@ export interface Enquiry {
 export interface ContributorApplication {
   id: number;
   status: 'new' | 'contacted' | 'accepted' | 'declined';
+  /**
+   * Set automatically by the "Create author profile" button below.
+   */
+  authorProfile?: (number | null) | Author;
   fullName?: string | null;
   firstName: string;
   lastName: string;
@@ -390,6 +394,10 @@ export interface ContributorApplication {
   position: 'reporter' | 'contributor' | 'marketer';
   email: string;
   phone: string;
+  /**
+   * Optional — shown with their name at the end of posts once they're credited as an author.
+   */
+  photo?: (number | null) | Media;
   /**
    * Only staff see this.
    */
@@ -824,6 +832,7 @@ export interface EnquiriesSelect<T extends boolean = true> {
  */
 export interface ContributorApplicationsSelect<T extends boolean = true> {
   status?: T;
+  authorProfile?: T;
   fullName?: T;
   firstName?: T;
   lastName?: T;
@@ -831,6 +840,7 @@ export interface ContributorApplicationsSelect<T extends boolean = true> {
   position?: T;
   email?: T;
   phone?: T;
+  photo?: T;
   notes?: T;
   updatedAt?: T;
   createdAt?: T;

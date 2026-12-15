@@ -1425,6 +1425,36 @@ a:hover {
   }
 }
 
+/* End-of-article "About the author" card */
+.author-card {
+  padding: 24px;
+  border-radius: 12px;
+  background: var(--soft);
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+}
+.author-card .avatar {
+  width: 72px;
+  height: 72px;
+  flex: none;
+}
+.author-card h2 {
+  margin: 0 0 2px;
+  font-size: 17px;
+}
+.author-card .role {
+  color: var(--ink-2);
+  font-size: 13px;
+  margin: 0 0 8px;
+}
+.author-card .bio {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
 /* Mailing list signups */
 .inline-form.compact input {
   min-height: 44px;
