@@ -84,8 +84,8 @@ export function JoinForm() {
       </div>
 
       <label className="field">
-        Your photo (optional)
-        <input name="photo" type="file" accept="image/*" />
+        Your photo
+        <input name="photo" type="file" accept="image/*" required />
       </label>
 
       <HumanCheck onReady={setReady} />

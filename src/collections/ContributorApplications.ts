@@ -135,7 +135,7 @@ export const ContributorApplications: CollectionConfig = {
       name: 'photo',
       type: 'upload',
       relationTo: 'media',
-      admin: { description: 'Optional — shown with their name at the end of posts once they\'re credited as an author.' },
+      admin: { description: 'Required on the public form. Shown with their name at the end of posts once they\'re credited as an author.' },
     },
     { name: 'notes', label: 'Internal notes', type: 'textarea', admin: { description: 'Only staff see this.' } },
   ],

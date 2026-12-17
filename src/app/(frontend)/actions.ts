@@ -104,29 +104,24 @@ export async function submitContributorApplication(_prev: FormState, form: FormD
   }
 
   const photo = form.get('photo')
-  if (photo instanceof File && photo.size > 0) {
-    if (!photo.type.startsWith('image/')) return { ok: false, message: 'Please upload the photo as an image file.' }
-    if (photo.size > 5 * 1024 * 1024) return { ok: false, message: 'That photo is too large. Please use one under 5MB.' }
-  }
+  if (!(photo instanceof File) || photo.size === 0) return { ok: false, message: 'Please add a photo of yourself.' }
+  if (!photo.type.startsWith('image/')) return { ok: false, message: 'Please upload the photo as an image file.' }
+  if (photo.size > 5 * 1024 * 1024) return { ok: false, message: 'That photo is too large. Please use one under 5MB.' }
 
   const p = await payload()
-  let photoId: number | undefined
-  if (photo instanceof File && photo.size > 0) {
-    const media = await p.create({
-      collection: 'media',
-      data: { alt: `${firstName} ${lastName}` },
-      file: {
-        data: Buffer.from(await photo.arrayBuffer()),
-        mimetype: photo.type,
-        name: photo.name || 'contributor-photo',
-        size: photo.size,
-      },
-    })
-    photoId = media.id
-  }
+  const media = await p.create({
+    collection: 'media',
+    data: { alt: `${firstName} ${lastName}` },
+    file: {
+      data: Buffer.from(await photo.arrayBuffer()),
+      mimetype: photo.type,
+      name: photo.name || 'contributor-photo',
+      size: photo.size,
+    },
+  })
   await p.create({
     collection: 'contributor-applications',
-    data: { firstName, lastName, gender, position, email, phone, status: 'new', photo: photoId },
+    data: { firstName, lastName, gender, position, email, phone, status: 'new', photo: media.id },
   })
   return { ok: true, message: 'applied' }
 }
