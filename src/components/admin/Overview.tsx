@@ -12,10 +12,18 @@ import { getVideos } from '@/lib/youtube'
 
 const fmt = (n: number) => n.toLocaleString('en-GB')
 
-const change = (now: number, before: number) => {
+const RANGE_OPTIONS = [7, 14, 30, 60, 90] as const
+const DEFAULT_DAYS = 30
+
+const parseDays = (raw: string | string[] | undefined): number => {
+  const n = Number(Array.isArray(raw) ? raw[0] : raw)
+  return (RANGE_OPTIONS as readonly number[]).includes(n) ? n : DEFAULT_DAYS
+}
+
+const change = (now: number, before: number, days: number) => {
   if (!before) return now ? 'New this period' : 'No views yet'
   const pct = Math.round(((now - before) / before) * 100)
-  return `${pct >= 0 ? '+' : ''}${pct}% vs previous 30 days`
+  return `${pct >= 0 ? '+' : ''}${pct}% vs previous ${days} days`
 }
 
 const card: React.CSSProperties = {
@@ -45,18 +53,19 @@ const dayLabel = (iso: string) => {
 }
 
 /** The admin home page: views, top posts, magazine reads and new enquiries, all from the site's own data. */
-export async function Overview() {
+export async function Overview({ searchParams }: { searchParams?: Record<string, string | string[] | undefined> }) {
   const payload = await getPayload({ config })
+  const days = parseDays(searchParams?.days)
 
   const [pageViews, pageViewsPrev, postViews, postViewsPrev, series, topPages, topPostIds, newEnquiries, latestIssue] =
     await Promise.all([
-      getViewsInPeriod(payload, 'page', 30),
-      getViewsInPeriod(payload, 'page', 30, 30),
-      getViewsInPeriod(payload, 'post', 30),
-      getViewsInPeriod(payload, 'post', 30, 30),
-      getDailySeries(payload, 'page', 14),
-      getTopViewed(payload, 'page', 30, 8),
-      getTopViewed(payload, 'post', 30, 6),
+      getViewsInPeriod(payload, 'page', days),
+      getViewsInPeriod(payload, 'page', days, days),
+      getViewsInPeriod(payload, 'post', days),
+      getViewsInPeriod(payload, 'post', days, days),
+      getDailySeries(payload, 'page', days),
+      getTopViewed(payload, 'page', days, 8),
+      getTopViewed(payload, 'post', days, 6),
       payload.count({ collection: 'enquiries', where: { status: { equals: 'new' } } }),
       payload.find({
         collection: 'issues',
@@ -67,15 +76,15 @@ export async function Overview() {
       }),
     ])
 
-  const monthAgo = new Date(Date.now() - 30 * 864e5).toISOString()
+  const periodAgo = new Date(Date.now() - days * 864e5).toISOString()
   const [subscribers, newSubscribers] = await Promise.all([
     payload.count({ collection: 'subscribers', where: { active: { equals: true } } }),
-    payload.count({ collection: 'subscribers', where: { and: [{ active: { equals: true } }, { createdAt: { greater_than: monthAgo } }] } }),
+    payload.count({ collection: 'subscribers', where: { and: [{ active: { equals: true } }, { createdAt: { greater_than: periodAgo } }] } }),
   ])
   const [videoPlays, videoPlaysPrev, topVideoIds, tv] = await Promise.all([
-    getViewsInPeriod(payload, 'video', 30),
-    getViewsInPeriod(payload, 'video', 30, 30),
-    getTopViewed(payload, 'video', 30, 6),
+    getViewsInPeriod(payload, 'video', days),
+    getViewsInPeriod(payload, 'video', days, days),
+    getTopViewed(payload, 'video', days, 6),
     getVideos(payload).catch(() => ({ videos: [] as { id: string; title: string }[] })),
   ])
   const videoTitle = new Map(tv.videos.map((v) => [v.id, v.title]))
@@ -95,24 +104,40 @@ export async function Overview() {
 
   const max = Math.max(1, ...series.map((d) => d.value))
   const pageMax = Math.max(1, ...topPages.map((p) => p.total))
+  // Keep roughly 10-14 labels under the bars whatever the range, instead of one per day.
+  const labelStep = Math.max(1, Math.ceil(days / 12))
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, marginBottom: 40 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
         <h2 style={{ margin: 0 }}>Overview</h2>
-        <span style={label}>Counted by the site · last 30 days unless noted</span>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+          <span style={label}>Counted by the site</span>
+          <div style={{ display: 'flex', gap: 4 }}>
+            {RANGE_OPTIONS.map((n) => (
+              <a
+                key={n}
+                href={`/admin?days=${n}`}
+                className={n === days ? 'btn btn--style-primary btn--size-small' : 'btn btn--style-secondary btn--size-small'}
+                style={{ margin: 0, padding: '2px 10px', fontSize: 12 }}
+              >
+                {n}d
+              </a>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16 }}>
         <div style={card}>
           <p style={label}>Page views</p>
           <p style={big}>{fmt(pageViews)}</p>
-          <p style={label}>{change(pageViews, pageViewsPrev)}</p>
+          <p style={label}>{change(pageViews, pageViewsPrev, days)}</p>
         </div>
         <div style={card}>
           <p style={label}>Post views</p>
           <p style={big}>{fmt(postViews)}</p>
-          <p style={label}>{change(postViews, postViewsPrev)}</p>
+          <p style={label}>{change(postViews, postViewsPrev, days)}</p>
         </div>
         <div style={card}>
           <p style={label}>Magazine reads · current issue</p>
@@ -122,7 +147,7 @@ export async function Overview() {
         <div style={card}>
           <p style={label}>Video plays · Giantability TV</p>
           <p style={big}>{fmt(videoPlays)}</p>
-          <p style={label}>{change(videoPlays, videoPlaysPrev)}</p>
+          <p style={label}>{change(videoPlays, videoPlaysPrev, days)}</p>
         </div>
         <a href="/admin/collections/enquiries?where[status][equals]=new" style={{ ...card, textDecoration: 'none', color: 'inherit' }}>
           <p style={label}>New enquiries</p>
@@ -132,18 +157,18 @@ export async function Overview() {
         <a href="/admin/collections/subscribers" style={{ ...card, textDecoration: 'none', color: 'inherit' }}>
           <p style={label}>Mailing list</p>
           <p style={big}>{fmt(subscribers.totalDocs)}</p>
-          <p style={label}>+{fmt(newSubscribers.totalDocs)} in the last 30 days</p>
+          <p style={label}>+{fmt(newSubscribers.totalDocs)} in the last {days} days</p>
         </a>
       </div>
 
       <div style={card}>
         <p style={{ ...label, marginBottom: 14, fontWeight: 600, color: 'var(--theme-text)', fontSize: 15 }}>
-          Page views · last 14 days
+          Page views · last {days} days
         </p>
         <div
           role="img"
-          aria-label={`Daily page views for the last 14 days, highest ${fmt(max)}`}
-          style={{ display: 'grid', gridTemplateColumns: 'repeat(14, minmax(0, 1fr))', gap: 6, alignItems: 'end', height: 180, borderBottom: '1px solid var(--theme-elevation-150)' }}
+          aria-label={`Daily page views for the last ${days} days, highest ${fmt(max)}`}
+          style={{ display: 'grid', gridTemplateColumns: `repeat(${days}, minmax(0, 1fr))`, gap: days > 30 ? 2 : 6, alignItems: 'end', height: 180, borderBottom: '1px solid var(--theme-elevation-150)' }}
         >
           {series.map((d, i) => (
             <div
@@ -157,10 +182,10 @@ export async function Overview() {
             />
           ))}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(14, minmax(0, 1fr))', gap: 6, marginTop: 6 }}>
-          {series.map((d) => (
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${days}, minmax(0, 1fr))`, gap: days > 30 ? 2 : 6, marginTop: 6 }}>
+          {series.map((d, i) => (
             <span key={d.day} style={{ fontSize: 11, textAlign: 'center', color: 'var(--theme-elevation-600)' }}>
-              {Number(d.day.slice(8))}
+              {i % labelStep === 0 ? Number(d.day.slice(8)) : ''}
             </span>
           ))}
         </div>
